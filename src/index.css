@@ -628,6 +628,12 @@
 }
 
 /* Print styles for Sample Book PDF download */
+/* Blockly Code Lab: the category panel's scroller lives outside the panel, so
+   hide it while the panel is closed instead of leaving a stray grey divider. */
+.blockly-workspace-shell:not(.flyout-open) .blocklyFlyoutScrollbar {
+  visibility: hidden !important;
+}
+
 @media print {
   body * {
     visibility: hidden;
@@ -638,7 +644,9 @@
     visibility: visible;
   }
 
-  #sample-book-content {
+
+
+#sample-book-content {
     position: absolute;
     left: 0;
     top: 0;

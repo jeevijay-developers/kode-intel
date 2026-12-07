@@ -182,6 +182,39 @@ const BlocklyWorkspace = forwardRef<BlocklyWorkspaceRef, BlocklyWorkspaceProps>(
       };
     }, [classLevel, readOnly, isMobile]);
 
+    // The flyout's scrollbar is rendered outside the flyout itself, so it stays
+    // on screen as a stray grey divider after a category panel closes. Track the
+    // panel's open/closed state and let CSS show the scroller only while open.
+    useEffect(() => {
+      const container = containerRef.current;
+      if (!container) return;
+
+      let frame = 0;
+      const sync = () => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const flyout = container.querySelector<SVGSVGElement>('svg.blocklyToolboxFlyout');
+          const open = !!flyout && flyout.style.display !== 'none';
+          container.classList.toggle('flyout-open', open);
+        });
+      };
+
+      sync();
+      const observer = new MutationObserver(sync);
+      observer.observe(container, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['style', 'class'],
+      });
+
+      return () => {
+        observer.disconnect();
+        if (frame) cancelAnimationFrame(frame);
+      };
+    }, [classLevel, readOnly, isMobile]);
+
     // Update toolbox when class level changes
     useEffect(() => {
       if (workspaceRef.current) {
@@ -196,7 +229,7 @@ const BlocklyWorkspace = forwardRef<BlocklyWorkspaceRef, BlocklyWorkspaceProps>(
     return (
       <div
         ref={containerRef}
-        className="w-full h-full min-h-[180px] sm:min-h-[250px] lg:min-h-[400px] rounded-lg overflow-hidden border-2 border-border/50"
+        className="blockly-workspace-shell w-full h-full min-h-[180px] sm:min-h-[250px] lg:min-h-[400px] rounded-lg overflow-hidden border-2 border-border/50"
         style={{ 
           backgroundColor: '#f9f9f9',
           touchAction: 'none', // Improve touch handling
