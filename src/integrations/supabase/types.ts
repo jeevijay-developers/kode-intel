@@ -25,6 +25,7 @@ export type Database = {
           points_reward: number
           target_value: number
         }
+        ComputedFields: never
         Insert: {
           achievement_type: string
           created_at?: string
@@ -58,6 +59,7 @@ export type Database = {
           name: string
           points_required: number
         }
+        ComputedFields: never
         Insert: {
           badge_type?: string
           color?: string
@@ -82,7 +84,7 @@ export type Database = {
       }
       block_categories: {
         Row: {
-          blocks_json: Json
+          blocks_json: NonNullable<Json>
           color: string
           created_at: string
           icon: string | null
@@ -93,8 +95,9 @@ export type Database = {
           name: string
           order_index: number
         }
+        ComputedFields: never
         Insert: {
-          blocks_json?: Json
+          blocks_json?: NonNullable<Json>
           color?: string
           created_at?: string
           icon?: string | null
@@ -106,7 +109,7 @@ export type Database = {
           order_index?: number
         }
         Update: {
-          blocks_json?: Json
+          blocks_json?: NonNullable<Json>
           color?: string
           created_at?: string
           icon?: string | null
@@ -130,6 +133,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           digital_book_id: string
@@ -172,6 +176,7 @@ export type Database = {
           student_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           completed_pages?: number[] | null
@@ -223,6 +228,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chapter_id: string
           created_at?: string
@@ -268,6 +274,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chapter_id?: string | null
           course_id?: string | null
@@ -322,6 +329,7 @@ export type Database = {
           updated_at: string
           youtube_url: string
         }
+        ComputedFields: never
         Insert: {
           chapter_id: string
           created_at?: string
@@ -367,6 +375,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -414,6 +423,7 @@ export type Database = {
           validation_rules: Json | null
           xp_reward: number
         }
+        ComputedFields: never
         Insert: {
           chapter_id?: string | null
           class_level?: number
@@ -467,6 +477,7 @@ export type Database = {
           student_id: string
           xp_earned: number
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           best_score?: number | null
@@ -517,6 +528,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           blocks_xml: string
           class_level?: number
@@ -565,6 +577,7 @@ export type Database = {
           id: string
           school_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -606,6 +619,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -643,6 +657,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           chapter_id: string
           cover_image_url?: string | null
@@ -695,6 +710,7 @@ export type Database = {
           state: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city: string
@@ -743,6 +759,7 @@ export type Database = {
           valid_from: string | null
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number | null
           course_id: string
@@ -794,6 +811,7 @@ export type Database = {
           status: string | null
           transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string | null
@@ -833,6 +851,7 @@ export type Database = {
           institution_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -867,17 +886,18 @@ export type Database = {
           block_type: Database["public"]["Enums"]["content_block_type"]
           class_level_max: number | null
           class_level_min: number | null
-          content: Json
+          content: NonNullable<Json>
           created_at: string | null
           id: string
           order_index: number | null
           page_id: string
         }
+        ComputedFields: never
         Insert: {
           block_type: Database["public"]["Enums"]["content_block_type"]
           class_level_max?: number | null
           class_level_min?: number | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string | null
           id?: string
           order_index?: number | null
@@ -887,7 +907,7 @@ export type Database = {
           block_type?: Database["public"]["Enums"]["content_block_type"]
           class_level_max?: number | null
           class_level_min?: number | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string | null
           id?: string
           order_index?: number | null
@@ -911,6 +931,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -936,6 +957,7 @@ export type Database = {
           order_index: number
           question_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -971,6 +993,7 @@ export type Database = {
           question_type: Database["public"]["Enums"]["question_type"]
           quiz_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1011,6 +1034,7 @@ export type Database = {
           state: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           contact_email: string
@@ -1048,6 +1072,7 @@ export type Database = {
           progress: number
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           completed?: boolean
@@ -1088,6 +1113,7 @@ export type Database = {
           id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           badge_id: string
           earned_at?: string
@@ -1125,6 +1151,7 @@ export type Database = {
           started_at: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           course_id: string
@@ -1166,6 +1193,7 @@ export type Database = {
           total_points: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           current_level?: number
           id?: string
@@ -1203,6 +1231,7 @@ export type Database = {
           question_id: string
           selected_option_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempt_id: string
           created_at?: string
@@ -1252,6 +1281,7 @@ export type Database = {
           score: number
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           id?: string
@@ -1294,6 +1324,7 @@ export type Database = {
           watch_duration_seconds: number
           watched_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_completed?: boolean
@@ -1350,6 +1381,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           activated_by?: string | null
@@ -1411,6 +1443,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1435,6 +1468,7 @@ export type Database = {
           question_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           answer_data?: Json | null
           attempted_at?: string | null
@@ -1485,11 +1519,12 @@ export type Database = {
           id: string
           is_published: boolean | null
           order_index: number | null
-          question_data: Json
+          question_data: NonNullable<Json>
           question_type: Database["public"]["Enums"]["worksheet_question_type"]
           updated_at: string | null
           xp_reward: number | null
         }
+        ComputedFields: never
         Insert: {
           chapter_id: string
           created_at?: string | null
@@ -1497,7 +1532,7 @@ export type Database = {
           id?: string
           is_published?: boolean | null
           order_index?: number | null
-          question_data: Json
+          question_data: NonNullable<Json>
           question_type: Database["public"]["Enums"]["worksheet_question_type"]
           updated_at?: string | null
           xp_reward?: number | null
@@ -1509,7 +1544,7 @@ export type Database = {
           id?: string
           is_published?: boolean | null
           order_index?: number | null
-          question_data?: Json
+          question_data?: NonNullable<Json>
           question_type?: Database["public"]["Enums"]["worksheet_question_type"]
           updated_at?: string | null
           xp_reward?: number | null
