@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { callAccountAuth, type AccountAuthError } from "@/lib/accountAuth";
 
-interface Student {
+export interface Student {
   id: string;
   student_name: string;
   username: string;
@@ -19,9 +21,21 @@ interface Student {
   activation_status: string;
 }
 
-interface AuthError {
-  message: string;
-  code?: string;
+const STUDENT_FIELDS =
+  "id, student_name, username, email, mobile_number, class, section, school_id, is_active, trial_start_date, trial_end_date, is_trial_active, subscription_status, student_type, activation_status";
+
+// Shared across hook instances so pages don't refetch the same record.
+const cache = new Map<string, Promise<Student | null>>();
+function loadStudent(userId: string) {
+  if (!cache.has(userId)) {
+    cache.set(
+      userId,
+      Promise.resolve(
+        supabase.from("students").select(STUDENT_FIELDS).eq("auth_user_id", userId).maybeSingle(),
+      ).then(({ data }) => (data as Student | null) ?? null),
+    );
+  }
+  return cache.get(userId)!;
 }
 
 export function useStudentAuth() {
@@ -30,11 +44,8 @@ export function useStudentAuth() {
 
   const getTrialDaysRemaining = () => {
     if (!student?.trial_end_date) return 0;
-    const endDate = new Date(student.trial_end_date);
-    const now = new Date();
-    const diffTime = endDate.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return Math.max(0, diffDays);
+    const diff = new Date(student.trial_end_date).getTime() - Date.now();
+    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
   };
 
   const isTrialExpired = () => {
@@ -43,109 +54,62 @@ export function useStudentAuth() {
   };
 
   useEffect(() => {
-    const storedStudent = localStorage.getItem("student_session");
-    if (storedStudent) {
-      try {
-        setStudent(JSON.parse(storedStudent));
-      } catch {
-        localStorage.removeItem("student_session");
-      }
-    }
-    setLoading(false);
+    // Old browser-saved logins are no longer trusted.
+    localStorage.removeItem("student_session");
+    let active = true;
+    const apply = async (session: Session | null) => {
+      const found = session?.user ? await loadStudent(session.user.id) : null;
+      if (!active) return;
+      setStudent(found);
+      setLoading(false);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => apply(session), 0);
+    });
+    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  // Login for school-provided students (username + password)
-  const signIn = async (username: string, password: string) => {
-    const { data, error } = await supabase
-      .from("students")
-      .select("*")
-      .eq("username", username)
-      .eq("temp_password", password)
-      .eq("student_type", "school_provided")
-      .eq("is_active", true)
-      .maybeSingle();
-
-    if (error) {
-      return { error: { message: error.message } as AuthError };
-    }
-
-    if (!data) {
-      return { error: { message: "Invalid username or password. Please check your credentials or contact your school admin." } as AuthError };
-    }
-
-    localStorage.setItem("student_session", JSON.stringify(data));
-    setStudent(data as Student);
+  const finishSignIn = async (email: string, password: string, record: Student) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user) return { error: { message: "Could not sign you in. Please try again." } as AccountAuthError };
+    cache.set(data.user.id, Promise.resolve(record));
+    setStudent(record);
     return { error: null };
   };
 
-  // Login for individual students (mobile + password)
-  const signInWithMobile = async (mobileNumber: string, password: string) => {
-    // First check if user exists with this mobile number
-    const { data: existingUser, error: checkError } = await supabase
-      .from("students")
-      .select("*")
-      .eq("mobile_number", mobileNumber)
-      .eq("student_type", "individual")
-      .maybeSingle();
-
-    if (checkError) {
-      return { error: { message: checkError.message } as AuthError };
-    }
-
-    // User doesn't exist - return special code to redirect to signup
-    if (!existingUser) {
-      return { 
-        error: { 
-          message: "You're not registered yet. Let's complete your signup!", 
-          code: "NOT_REGISTERED" 
-        } as AuthError 
-      };
-    }
-
-    // User exists but password doesn't match
-    if (existingUser.temp_password !== password) {
-      return { error: { message: "Incorrect password. Please try again." } as AuthError };
-    }
-
-    // Check if individual student can access (either activated OR has active trial)
-    const hasActiveTrial = existingUser.is_trial_active && existingUser.trial_end_date && new Date(existingUser.trial_end_date) > new Date();
-    const isActivated = existingUser.is_active;
-
-    if (!hasActiveTrial && !isActivated) {
-      return { error: { message: "Your trial has expired. Please contact support to continue learning." } as AuthError };
-    }
-
-    localStorage.setItem("student_session", JSON.stringify(existingUser));
-    setStudent(existingUser as Student);
-    return { error: null };
+  const login = async (mode: "username" | "mobile", identifier: string, password: string) => {
+    const { data, error } = await callAccountAuth<{ email: string; student: Student }>({
+      action: "student_login", mode, identifier: identifier.trim(), password,
+    });
+    if (error || !data) return { error };
+    return finishSignIn(data.email, password, data.student);
   };
 
-  // Auto-login after signup
-  const autoLogin = (studentData: Student) => {
-    localStorage.setItem("student_session", JSON.stringify(studentData));
-    setStudent(studentData);
+  // School-provided students (username + password)
+  const signIn = (username: string, password: string) => login("username", username, password);
+  // Individual students (mobile + password)
+  const signInWithMobile = (mobileNumber: string, password: string) => login("mobile", mobileNumber, password);
+
+  const signUp = async (form: { student_name: string; email: string; mobile_number: string; class: string; password: string }) => {
+    const { data, error } = await callAccountAuth<{ email: string; student: Student }>({ action: "student_signup", ...form });
+    if (error || !data) return { error };
+    return finishSignIn(data.email, form.password, data.student);
   };
 
   const updatePassword = async (newPassword: string) => {
-    if (!student) {
-      return { error: { message: "Not logged in" } };
-    }
-
-    const { error } = await supabase
-      .from("students")
-      .update({ temp_password: newPassword })
-      .eq("id", student.id);
-
-    if (error) {
-      return { error: { message: error.message } };
-    }
-
-    return { error: null };
+    if (!student) return { error: { message: "Not logged in" } };
+    const { error } = await callAccountAuth({ action: "student_change_password", new_password: newPassword });
+    return { error };
   };
 
-  const signOut = () => {
-    localStorage.removeItem("student_session");
+  const signOut = async () => {
+    cache.clear();
     setStudent(null);
+    await supabase.auth.signOut();
   };
 
   return {
@@ -153,7 +117,7 @@ export function useStudentAuth() {
     loading,
     signIn,
     signInWithMobile,
-    autoLogin,
+    signUp,
     updatePassword,
     signOut,
     getTrialDaysRemaining,

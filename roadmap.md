@@ -6,5 +6,5 @@
 - [ ] Improve learner next-step guidance and expose incomplete class content honestly.
 - [ ] Make school enquiry submissions persist and be visible to an owner/admin.
 - [ ] Improve the first-three-chapters curriculum readiness across Classes 3–10.
-- [ ] Apply only the selected security scan fixes; keep unresolved access-control work open if it requires changing the custom student sign-in model.
+- [x] Restore student and institution sign-in on secure sessions with private owner access.
 - [ ] Verify changed flows and preview diagnostics; commit the request changes.

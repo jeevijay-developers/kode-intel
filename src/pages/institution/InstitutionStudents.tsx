@@ -67,6 +67,16 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import type { Institution } from "@/hooks/useInstitutionAuth";
+import { callAccountAuth } from "@/lib/accountAuth";
+
+interface IssuedCredential {
+  student_name: string;
+  username: string;
+  password: string;
+  class: string;
+  section?: string | null;
+  mobile_number: string;
+}
 
 const classes = ["Class 3", "Class 4", "Class 5", "Class 6", "Class 7", "Class 8", "Class 9", "Class 10"];
 
@@ -79,7 +89,6 @@ interface Student {
   mobile_number: string;
   email?: string;
   is_active: boolean;
-  temp_password: string;
   created_at: string;
 }
 
@@ -104,6 +113,7 @@ export default function InstitutionStudents() {
     email?: string;
   }>>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [issuedCredentials, setIssuedCredentials] = useState<IssuedCredential[] | null>(null);
   
   const [newStudent, setNewStudent] = useState({
     student_name: "",
@@ -127,7 +137,7 @@ export default function InstitutionStudents() {
       const studentIds = mappings.map((m: { student_id: string }) => m.student_id);
       const { data: studentData } = await supabase
         .from("students")
-        .select("*")
+        .select("id, student_name, username, class, section, mobile_number, email, is_active, created_at")
         .in("id", studentIds)
         .order("created_at", { ascending: false });
 
@@ -138,38 +148,14 @@ export default function InstitutionStudents() {
   // Add student mutation
   const addStudent = useMutation({
     mutationFn: async (studentData: typeof newStudent) => {
-      const timestamp = Date.now().toString().slice(-6);
-      const username = `STU${timestamp}`;
-      const tempPassword = `pass${timestamp}`;
-
-      const { data: student, error: studentError } = await supabase
-        .from("students")
-        .insert({
-          student_name: studentData.student_name,
-          class: studentData.class,
-          section: studentData.section || null,
-          mobile_number: studentData.mobile_number,
-          email: studentData.email || null,
-          username,
-          temp_password: tempPassword,
-          student_type: "school_provided",
-          school_id: null,
-        })
-        .select()
-        .single();
-
-      if (studentError) throw studentError;
-
-      const { error: linkError } = await supabase
-        .from("institution_students")
-        .insert({
-          institution_id: institution.id,
-          student_id: student.id,
-        });
-
-      if (linkError) throw linkError;
-
-      return student;
+      const { data, error } = await callAccountAuth<{ created: IssuedCredential[] }>({
+        action: "institution_create_students",
+        students: [studentData],
+      });
+      if (error) throw new Error(error.message);
+      if (!data?.created.length) throw new Error("Could not add this student. Please check the details.");
+      setIssuedCredentials(data.created);
+      return data.created[0];
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["institution-students"] });
@@ -187,7 +173,13 @@ export default function InstitutionStudents() {
     mutationFn: async (data: { id: string; updates: Partial<Student> }) => {
       const { error } = await supabase
         .from("students")
-        .update(data.updates)
+        .update({
+          student_name: data.updates.student_name,
+          class: data.updates.class,
+          section: data.updates.section || null,
+          mobile_number: data.updates.mobile_number,
+          email: data.updates.email || null,
+        })
         .eq("id", data.id);
       if (error) throw error;
     },
@@ -248,46 +240,32 @@ export default function InstitutionStudents() {
     },
   });
 
+  // Reset a student's password and show it once
+  const resetPassword = useMutation({
+    mutationFn: async (student: Student) => {
+      const { data, error } = await callAccountAuth<{ password: string }>({
+        action: "institution_reset_student_password",
+        student_id: student.id,
+      });
+      if (error || !data) throw new Error(error?.message || "Reset failed");
+      setIssuedCredentials([{ ...student, password: data.password }]);
+    },
+    onError: (error) => {
+      toast({ title: "Failed to reset password", description: error.message, variant: "destructive" });
+    },
+  });
+
   // Bulk upload mutation
   const bulkUpload = useMutation({
     mutationFn: async (studentsData: typeof bulkUploadData) => {
-      const results = [];
-      for (const studentData of studentsData) {
-        const timestamp = Date.now().toString().slice(-6) + Math.random().toString(36).slice(2, 5);
-        const username = `STU${timestamp}`;
-        const tempPassword = `pass${timestamp.slice(0, 6)}`;
-
-        const { data: student, error: studentError } = await supabase
-          .from("students")
-          .insert({
-            student_name: studentData.student_name,
-            class: studentData.class,
-            section: studentData.section || null,
-            mobile_number: studentData.mobile_number,
-            email: studentData.email || null,
-            username,
-            temp_password: tempPassword,
-            student_type: "school_provided",
-            school_id: null,
-          })
-          .select()
-          .single();
-
-        if (studentError) {
-          console.error("Failed to add student:", studentData.student_name, studentError);
-          continue;
-        }
-
-        await supabase
-          .from("institution_students")
-          .insert({
-            institution_id: institution.id,
-            student_id: student.id,
-          });
-
-        results.push(student);
-      }
-      return results;
+      const { data, error } = await callAccountAuth<{ created: IssuedCredential[] }>({
+        action: "institution_create_students",
+        students: studentsData,
+      });
+      if (error) throw new Error(error.message);
+      const created = data?.created ?? [];
+      setIssuedCredentials(created);
+      return created;
     },
     onSuccess: (results) => {
       queryClient.invalidateQueries({ queryKey: ["institution-students"] });
@@ -329,11 +307,11 @@ export default function InstitutionStudents() {
   };
 
   // Download credentials as CSV
-  const downloadCredentials = () => {
+  const downloadCredentials = (list: IssuedCredential[] = issuedCredentials ?? []) => {
     const csvContent = [
       "Student Name,Username,Password,Class,Section,Mobile",
-      ...students.map((s) =>
-        `${s.student_name},${s.username},${s.temp_password},${s.class},${s.section || ""},${s.mobile_number}`
+      ...list.map((s) =>
+        `${s.student_name},${s.username},${s.password},${s.class},${s.section || ""},${s.mobile_number}`
       ),
     ].join("\n");
 
@@ -389,10 +367,6 @@ export default function InstitutionStudents() {
           <Button variant="outline" className="gap-2" onClick={() => fileInputRef.current?.click()}>
             <Upload className="h-4 w-4" />
             <span className="hidden sm:inline">Bulk Upload</span>
-          </Button>
-          <Button variant="outline" className="gap-2" onClick={downloadCredentials} disabled={students.length === 0}>
-            <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Credentials</span>
           </Button>
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
@@ -648,11 +622,10 @@ export default function InstitutionStudents() {
                               Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {
-                              navigator.clipboard.writeText(`Username: ${student.username}\nPassword: ${student.temp_password}`);
-                              toast({ title: "Credentials copied!" });
+                              resetPassword.mutate(student);
                             }}>
                               <Key className="h-4 w-4 mr-2" />
-                              Copy Credentials
+                              Reset Password
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => toggleStatus.mutate({ id: student.id, isActive: !student.is_active })}>
                               <Power className="h-4 w-4 mr-2" />
@@ -813,6 +786,48 @@ export default function InstitutionStudents() {
             >
               {bulkUpload.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
               Upload {bulkUploadData.length} Students
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* One-time credentials */}
+      <Dialog open={!!issuedCredentials} onOpenChange={(open) => !open && setIssuedCredentials(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Key className="h-5 w-5 text-primary" />
+              Student login details
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Save these now. Passwords are shown only once; use Reset Password later if one is lost.
+          </p>
+          <div className="max-h-72 overflow-y-auto space-y-2">
+            {issuedCredentials?.length === 0 && <p className="text-sm">No students were added.</p>}
+            {issuedCredentials?.map((c) => (
+              <div key={c.username} className="rounded-lg border p-3 text-sm">
+                <p className="font-medium">{c.student_name}</p>
+                <p>Username: <code className="bg-muted px-1 rounded">{c.username}</code></p>
+                <p>Password: <code className="bg-muted px-1 rounded">{c.password}</code></p>
+              </div>
+            ))}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                navigator.clipboard.writeText(
+                  (issuedCredentials ?? []).map((c) => `${c.student_name} - Username: ${c.username} Password: ${c.password}`).join("\n"),
+                );
+                toast({ title: "Login details copied" });
+              }}
+            >
+              Copy
+            </Button>
+            <Button className="gap-2" onClick={() => downloadCredentials()}>
+              <Download className="h-4 w-4" />
+              Download CSV
             </Button>
           </DialogFooter>
         </DialogContent>

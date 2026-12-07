@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Loader2,
@@ -49,7 +48,7 @@ interface LocationState {
 export default function StudentSignup() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { student, loading, autoLogin } = useStudentAuth();
+  const { student, loading, signUp } = useStudentAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -72,12 +71,6 @@ export default function StudentSignup() {
       navigate("/student");
     }
   }, [student, loading, navigate]);
-
-  const generateUsername = (name: string, mobile: string) => {
-    const cleanName = name.toLowerCase().replace(/\s+/g, "").slice(0, 6);
-    const mobileLast4 = mobile.slice(-4);
-    return `${cleanName}${mobileLast4}`;
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,49 +98,24 @@ export default function StudentSignup() {
 
     setIsSubmitting(true);
 
-    const username = generateUsername(formData.student_name, formData.mobile_number);
-    
-    const trialStartDate = new Date();
-    const trialEndDate = new Date();
-    trialEndDate.setDate(trialEndDate.getDate() + 7);
-
-    const { data, error } = await supabase.from("students").insert({
+    const { error } = await signUp({
       student_name: formData.student_name,
-      email: formData.email || null,
+      email: formData.email,
       mobile_number: formData.mobile_number,
       class: formData.class,
-      section: null,
-      school_id: null,
-      username,
-      temp_password: formData.password,
-      is_active: false,
-      activation_status: "trial",
-      is_trial_active: true,
-      subscription_status: "trial",
-      trial_start_date: trialStartDate.toISOString(),
-      trial_end_date: trialEndDate.toISOString(),
-      student_type: "individual",
-    }).select().single();
+      password: formData.password,
+    });
 
     setIsSubmitting(false);
 
     if (error) {
-      if (error.message.includes("duplicate")) {
-        toast({
-          title: "Account already exists",
-          description: "A student with this mobile number already exists. Please login instead.",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Signup Failed",
-          description: error.message,
-          variant: "destructive",
-        });
-      }
-    } else if (data) {
-      autoLogin(data);
-      toast({ title: "Welcome to KodeIntel! 🎉", description: "Your 7-day free trial has started!" });
+      toast({
+        title: error.code === "EXISTS" ? "Account already exists" : "Signup Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      toast({ title: "Welcome to KodeIntel!", description: "Your 7-day free trial has started!" });
       navigate("/student");
     }
   };

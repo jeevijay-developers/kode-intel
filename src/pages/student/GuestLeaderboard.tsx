@@ -45,44 +45,21 @@ export default function GuestLeaderboard() {
   const { data: leaderboardData, isLoading } = useQuery({
     queryKey: ["guest-leaderboard", activeTab, classFilter],
     queryFn: async () => {
-      // Get all students with their points
-      const { data: students, error: studentsError } = await supabase
-        .from("students")
-        .select("id, student_name, class, section")
-        .eq("is_active", true);
+      // Safe public leaderboard (first name + initial only)
+      const { data: rows, error } = await supabase.rpc("get_leaderboard");
+      if (error) throw error;
 
-      if (studentsError) throw studentsError;
-
-      // Get points for all students
-      const { data: points, error: pointsError } = await supabase
-        .from("student_points")
-        .select("student_id, total_points, current_level, streak_days");
-
-      if (pointsError) throw pointsError;
-
-      // Get badge counts
-      const { data: badges, error: badgesError } = await supabase
-        .from("student_badges")
-        .select("student_id");
-
-      if (badgesError) throw badgesError;
-
-      // Combine data
       const studentMap = new Map<string, StudentWithPoints>();
-      
-      students?.forEach((s) => {
-        const studentPoints = points?.find((p) => p.student_id === s.id);
-        const badgeCount = badges?.filter((b) => b.student_id === s.id).length || 0;
-        
+      (rows ?? []).forEach((s) => {
         studentMap.set(s.id, {
           id: s.id,
-          student_name: s.student_name,
+          student_name: s.display_name,
           class: s.class,
           section: s.section,
-          total_points: studentPoints?.total_points || 0,
-          current_level: studentPoints?.current_level || 1,
-          streak_days: studentPoints?.streak_days || 0,
-          badge_count: badgeCount,
+          total_points: s.total_points,
+          current_level: s.current_level,
+          streak_days: s.streak_days,
+          badge_count: s.badge_count,
         });
       });
 

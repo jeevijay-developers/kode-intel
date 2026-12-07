@@ -695,6 +695,7 @@ export type Database = {
       institution_accounts: {
         Row: {
           address: string | null
+          auth_user_id: string | null
           city: string
           contact_person: string
           created_at: string | null
@@ -713,6 +714,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          auth_user_id?: string | null
           city: string
           contact_person: string
           created_at?: string | null
@@ -730,6 +732,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          auth_user_id?: string | null
           city?: string
           contact_person?: string
           created_at?: string | null
@@ -1183,6 +1186,33 @@ export type Database = {
           },
         ]
       }
+      student_credentials: {
+        Row: {
+          password_hash: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          password_hash: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          password_hash?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_credentials_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_points: {
         Row: {
           current_level: number
@@ -1363,6 +1393,7 @@ export type Database = {
           activated_at: string | null
           activated_by: string | null
           activation_status: string
+          auth_user_id: string | null
           class: string
           created_at: string
           email: string | null
@@ -1386,6 +1417,7 @@ export type Database = {
           activated_at?: string | null
           activated_by?: string | null
           activation_status?: string
+          auth_user_id?: string | null
           class: string
           created_at?: string
           email?: string | null
@@ -1408,6 +1440,7 @@ export type Database = {
           activated_at?: string | null
           activated_by?: string | null
           activation_status?: string
+          auth_user_id?: string | null
           class?: string
           created_at?: string
           email?: string | null
@@ -1564,6 +1597,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_institution_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_student_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_leaderboard: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          badge_count: number
+          class: string
+          current_level: number
+          display_name: string
+          id: string
+          section: string
+          streak_days: number
+          total_points: number
+        }[]
+      }
+      get_my_institution: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string
+          city: string
+          contact_person: string
+          created_at: string
+          email: string
+          expected_student_count: number
+          id: string
+          institution_name: string
+          institution_type: Database["public"]["Enums"]["institution_type"]
+          is_active: boolean
+          logo_url: string
+          phone: string
+          state: string
+          updated_at: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1571,7 +1641,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      institution_student_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       is_admin: { Args: { _uid: string }; Returns: boolean }
+      verify_student_password: {
+        Args: { _password: string; _student_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "super_admin" | "admin"

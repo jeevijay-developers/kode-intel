@@ -1,1 +1,3 @@
 - The site assistant's model call lives only in the kodeintel-assistant backend function and streams plain text; the browser keeps chat history in localStorage. Why: keeps AI keys server-side and needs no login.
+- Student and institution sign-in goes through the account-auth backend function, which checks the existing credentials and links each record (auth_user_id) to a Cloud Auth account; the browser then signs in with signInWithPassword. Why: database rules use auth.uid(), so browser-saved login records are never trusted.
+- Student passwords live only hashed in student_credentials (a trigger clears students.temp_password); institutions create or reset student logins through account-auth and see the password once. Why: no screen or query can read passwords.

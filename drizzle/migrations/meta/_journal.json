@@ -22,6 +22,13 @@
       "when": 1794682850921,
       "tag": "0002_lock_book_uploads_to_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796625385854,
+      "tag": "0003_secure_student_institution_sign_in",
+      "breakpoints": true
     }
   ]
 }

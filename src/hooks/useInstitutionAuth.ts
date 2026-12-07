@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { callAccountAuth, type AccountAuthError } from "@/lib/accountAuth";
 
 export interface Institution {
   id: string;
@@ -18,37 +20,10 @@ export interface Institution {
   updated_at: string;
 }
 
-interface AuthError {
-  message: string;
-  code?: string;
-}
-
-// Hash password using edge function
-async function hashPassword(password: string): Promise<string | null> {
-  try {
-    const { data, error } = await supabase.functions.invoke('hash-password', {
-      body: { action: 'hash', password }
-    });
-    if (error) throw error;
-    return data.hash;
-  } catch (err) {
-    console.error('Hash password error:', err);
-    return null;
-  }
-}
-
-// Verify password using edge function
-async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
-  try {
-    const { data, error } = await supabase.functions.invoke('hash-password', {
-      body: { action: 'verify', password, storedHash }
-    });
-    if (error) throw error;
-    return data.valid === true;
-  } catch (err) {
-    console.error('Verify password error:', err);
-    return false;
-  }
+async function loadInstitution(): Promise<Institution | null> {
+  const { data } = await supabase.rpc("get_my_institution");
+  const row = Array.isArray(data) ? data[0] : null;
+  return row ? ({ ...row, expected_student_count: row.expected_student_count || 0 } as Institution) : null;
 }
 
 export function useInstitutionAuth() {
@@ -56,68 +31,41 @@ export function useInstitutionAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem("institutionSession");
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        setInstitution(parsed);
-      } catch {
-        localStorage.removeItem("institutionSession");
-      }
-    }
-    setLoading(false);
+    // Old browser-saved logins are no longer trusted.
+    localStorage.removeItem("institutionSession");
+    let active = true;
+    const apply = async (session: Session | null) => {
+      const found = session?.user ? await loadInstitution() : null;
+      if (!active) return;
+      setInstitution(found);
+      setLoading(false);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => apply(session), 0);
+    });
+    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  const signIn = async (email: string, password: string): Promise<{ error: AuthError | null }> => {
-    try {
-      // First get the institution by email
-      const { data, error } = await supabase
-        .from("institution_accounts")
-        .select("*")
-        .eq("email", email.toLowerCase().trim())
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) {
-        return { error: { message: "Invalid email or password", code: "INVALID_CREDENTIALS" } };
-      }
-
-      // Verify password using edge function
-      const isValidPassword = await verifyPassword(password, data.password_hash);
-      
-      if (!isValidPassword) {
-        return { error: { message: "Invalid email or password", code: "INVALID_CREDENTIALS" } };
-      }
-
-      // Remove password_hash from stored data
-      const institutionData: Institution = {
-        id: data.id,
-        institution_name: data.institution_name,
-        institution_type: data.institution_type,
-        contact_person: data.contact_person,
-        email: data.email,
-        phone: data.phone,
-        city: data.city,
-        state: data.state,
-        is_active: data.is_active,
-        expected_student_count: data.expected_student_count || 0,
-        logo_url: data.logo_url,
-        address: data.address,
-        created_at: data.created_at,
-        updated_at: data.updated_at,
-      };
-
-      localStorage.setItem("institutionSession", JSON.stringify(institutionData));
-      setInstitution(institutionData);
-      return { error: null };
-    } catch (err) {
-      return { error: { message: err instanceof Error ? err.message : "Login failed" } };
-    }
+  const finishSignIn = async (email: string, password: string, record: Institution): Promise<{ error: AccountAuthError | null }> => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return { error: { message: "Could not sign you in. Please try again." } };
+    setInstitution({ ...record, expected_student_count: record.expected_student_count || 0 });
+    return { error: null };
   };
 
-  const signUp = async (data: {
+  const signIn = async (email: string, password: string): Promise<{ error: AccountAuthError | null }> => {
+    const { data, error } = await callAccountAuth<{ email: string; institution: Institution }>({
+      action: "institution_login", email: email.toLowerCase().trim(), password,
+    });
+    if (error || !data) return { error };
+    return finishSignIn(data.email, password, data.institution);
+  };
+
+  const signUp = async (form: {
     institution_name: string;
     institution_type: string;
     contact_person: string;
@@ -128,101 +76,29 @@ export function useInstitutionAuth() {
     password: string;
     expected_student_count?: number;
     address?: string;
-  }): Promise<{ error: AuthError | null }> => {
-    try {
-      // Check if email already exists
-      const { data: existing } = await supabase
-        .from("institution_accounts")
-        .select("id")
-        .eq("email", data.email.toLowerCase().trim())
-        .maybeSingle();
-
-      if (existing) {
-        return { error: { message: "An institution with this email already exists", code: "EMAIL_EXISTS" } };
-      }
-
-      // Hash password using edge function
-      const hashedPassword = await hashPassword(data.password);
-      if (!hashedPassword) {
-        return { error: { message: "Failed to secure password. Please try again.", code: "HASH_ERROR" } };
-      }
-
-      // Create institution account
-      const { data: newInstitution, error } = await supabase
-        .from("institution_accounts")
-        .insert({
-          institution_name: data.institution_name.trim(),
-          institution_type: data.institution_type as "school" | "corporate" | "coaching" | "other",
-          contact_person: data.contact_person.trim(),
-          email: data.email.toLowerCase().trim(),
-          phone: data.phone.trim(),
-          city: data.city.trim(),
-          state: data.state.trim(),
-          password_hash: hashedPassword,
-          expected_student_count: data.expected_student_count || 0,
-          address: data.address?.trim(),
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const institutionData: Institution = {
-        id: newInstitution.id,
-        institution_name: newInstitution.institution_name,
-        institution_type: newInstitution.institution_type,
-        contact_person: newInstitution.contact_person,
-        email: newInstitution.email,
-        phone: newInstitution.phone,
-        city: newInstitution.city,
-        state: newInstitution.state,
-        is_active: newInstitution.is_active,
-        expected_student_count: newInstitution.expected_student_count || 0,
-        logo_url: newInstitution.logo_url,
-        address: newInstitution.address,
-        created_at: newInstitution.created_at,
-        updated_at: newInstitution.updated_at,
-      };
-
-      localStorage.setItem("institutionSession", JSON.stringify(institutionData));
-      setInstitution(institutionData);
-      return { error: null };
-    } catch (err) {
-      return { error: { message: err instanceof Error ? err.message : "Registration failed" } };
-    }
+  }): Promise<{ error: AccountAuthError | null }> => {
+    const { data, error } = await callAccountAuth<{ email: string; institution: Institution }>({
+      action: "institution_signup", ...form, email: form.email.toLowerCase().trim(),
+    });
+    if (error || !data) return { error };
+    return finishSignIn(data.email, form.password, data.institution);
   };
 
-  const signOut = () => {
-    localStorage.removeItem("institutionSession");
+  const signOut = async () => {
     setInstitution(null);
+    await supabase.auth.signOut();
   };
 
-  const updateProfile = async (updates: Partial<Omit<Institution, 'institution_type'> & { institution_type?: "school" | "corporate" | "coaching" | "other" }>): Promise<{ error: AuthError | null }> => {
+  const updateProfile = async (updates: Partial<Institution>): Promise<{ error: AccountAuthError | null }> => {
     if (!institution) return { error: { message: "Not logged in" } };
-
-    try {
-      const { error } = await supabase
-        .from("institution_accounts")
-        .update(updates)
-        .eq("id", institution.id);
-
-      if (error) throw error;
-
-      const updated = { ...institution, ...updates } as Institution;
-      localStorage.setItem("institutionSession", JSON.stringify(updated));
-      setInstitution(updated);
-      return { error: null };
-    } catch (err) {
-      return { error: { message: err instanceof Error ? err.message : "Update failed" } };
-    }
+    const allowed = ["institution_name", "institution_type", "contact_person", "phone", "city", "state", "address", "expected_student_count"] as const;
+    const clean: Record<string, unknown> = {};
+    for (const k of allowed) if (updates[k] !== undefined) clean[k] = updates[k];
+    const { error } = await callAccountAuth({ action: "institution_update_profile", updates: clean });
+    if (error) return { error };
+    setInstitution({ ...institution, ...clean } as Institution);
+    return { error: null };
   };
 
-  return {
-    institution,
-    loading,
-    signIn,
-    signUp,
-    signOut,
-    updateProfile,
-  };
+  return { institution, loading, signIn, signUp, signOut, updateProfile };
 }
