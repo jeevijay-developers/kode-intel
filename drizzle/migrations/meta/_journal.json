@@ -29,6 +29,13 @@
       "when": 1796625385854,
       "tag": "0003_secure_student_institution_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796625728700,
+      "tag": "0004_limit_content_blocks_to_published",
+      "breakpoints": true
     }
   ]
 }
