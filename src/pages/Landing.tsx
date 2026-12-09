@@ -674,7 +674,7 @@ export default function Landing() {
 
               <Button
                 size="lg"
-                onClick={() => navigate("/student/guest")}
+                onClick={() => navigate("/guest")}
                 className="gap-3 rounded-full px-10 py-7 text-lg font-bold bg-turquoise text-turquoise-foreground hover:bg-turquoise/90 shadow-xl hover:shadow-2xl group"
               >
                 <MousePointerClick className="h-6 w-6" />
@@ -971,7 +971,7 @@ export default function Landing() {
                   <Button
                     size="lg"
                     variant="outline"
-                    onClick={() => navigate("/student/guest")}
+                    onClick={() => navigate("/guest")}
                     className="gap-3 rounded-full px-10 py-7 text-lg font-bold border-2 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 group"
                   >
                     <Play className="h-5 w-5" />
