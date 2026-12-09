@@ -11,7 +11,8 @@ import { BookCoverPage } from "@/components/digitalbook/BookCoverPage";
 import { PageRenderer } from "@/components/digitalbook/PageRenderer";
 import { BookNavigation } from "@/components/digitalbook/BookNavigation";
 import { cn } from "@/lib/utils";
-import kodiMascot from "@/assets/kodi-mascot-3d.png";
+import kodiMascotAsset from "@/assets/kodi-robot.png.asset.json";
+const kodiMascot = kodiMascotAsset.url;
 
 const MAX_PREVIEW_PAGES = 3; // Cover + 2 content pages
 

@@ -24,7 +24,8 @@ import {
   User,
   ArrowRight,
 } from "lucide-react";
-import mascotKodi from "@/assets/mascot-kodi.png";
+import mascotKodiAsset from "@/assets/kodi-robot.png.asset.json";
+const mascotKodi = mascotKodiAsset.url;
 import { useToast } from "@/hooks/use-toast";
 
 const contactInfo = [

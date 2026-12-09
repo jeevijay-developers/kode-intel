@@ -25,7 +25,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Confetti } from "@/components/ui/confetti";
-import mascot from "@/assets/kodi-mascot-3d.png";
+import mascotAsset from "@/assets/kodi-robot.png.asset.json";
+const mascot = mascotAsset.url;
 import { useGuestProgress } from "@/hooks/useGuestProgress";
 import { cn } from "@/lib/utils";
 

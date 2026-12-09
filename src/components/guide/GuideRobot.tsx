@@ -1,3 +1,4 @@
+import kodiAsset from "@/assets/kodi-robot.png.asset.json";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bot, BookOpen, Blocks, ClipboardCheck, Trophy, PlayCircle, MessageCircle, X, ArrowRight, ArrowLeft } from "lucide-react";
@@ -64,8 +65,8 @@ export default function GuideRobot() {
           </div>
         </div>
       )}
-      <button onClick={() => (open ? close() : setOpen(true))} aria-label="Feature guide robot" className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground shadow-xl transition-transform hover:scale-110 animate-bounce [animation-duration:2.5s]">
-        <Bot className="h-7 w-7" />
+      <button onClick={() => (open ? close() : setOpen(true))} aria-label="Feature guide robot" className="h-20 w-20 drop-shadow-xl transition-transform hover:scale-110 animate-bounce [animation-duration:2.5s]">
+        <img src={kodiAsset.url} alt="Kodi the robot" className="h-full w-full object-contain" />
       </button>
     </div>
   );

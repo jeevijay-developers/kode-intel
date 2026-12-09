@@ -34,7 +34,8 @@ import {
   Info,
 } from "lucide-react";
 import brainLogo from "@/assets/brain-logo.png";
-import mascotKodi from "@/assets/mascot-kodi.png";
+import mascotKodiAsset from "@/assets/kodi-robot.png.asset.json";
+const mascotKodi = mascotKodiAsset.url;
 
 const classes = ["3", "4", "5", "6", "7", "8", "9", "10"];
 

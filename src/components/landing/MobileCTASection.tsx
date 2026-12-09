@@ -9,7 +9,8 @@ import {
   Sparkles,
   CheckCircle2
 } from "lucide-react";
-import kodiMascot from "@/assets/kodi-mascot-3d.png";
+import kodiMascotAsset from "@/assets/kodi-robot.png.asset.json";
+const kodiMascot = kodiMascotAsset.url;
 import { GlassCard } from "./GlassCard";
 
 export function MobileCTASection() {

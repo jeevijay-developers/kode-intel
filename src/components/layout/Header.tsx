@@ -14,7 +14,8 @@ import {
   Info
 } from "lucide-react";
 import brainLogo from "@/assets/brain-logo.png";
-import mascotKodi from "@/assets/mascot-kodi.png";
+import mascotKodiAsset from "@/assets/kodi-robot.png.asset.json";
+const mascotKodi = mascotKodiAsset.url;
 import { useStudentAuth } from "@/hooks/useStudentAuth";
 
 const navLinks = [

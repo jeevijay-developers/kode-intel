@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import mascotKodi from "@/assets/mascot-kodi.png";
+import mascotKodiAsset from "@/assets/kodi-robot.png.asset.json";
+const mascotKodi = mascotKodiAsset.url;
 
 interface MascotWidgetProps {
   className?: string;

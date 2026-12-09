@@ -21,7 +21,8 @@ import {
   Rocket
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import kodiMascot from "@/assets/kodi-mascot-3d.png";
+import kodiMascotAsset from "@/assets/kodi-robot.png.asset.json";
+const kodiMascot = kodiMascotAsset.url;
 import { getClassTheme, getMascotAnimation } from "@/lib/blockly/classThemes";
 
 interface CodeLabWelcomeProps {

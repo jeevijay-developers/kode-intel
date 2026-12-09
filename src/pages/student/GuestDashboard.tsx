@@ -47,7 +47,8 @@ import {
 import { useCourses, useChapters } from "@/hooks/useCourses";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import mascot from "@/assets/kodi-mascot-3d.png";
+import mascotAsset from "@/assets/kodi-robot.png.asset.json";
+const mascot = mascotAsset.url;
 import { GuestProgressCard } from "@/components/dashboard/GuestProgressCard";
 import { normalizeClassValue } from "@/lib/classLevel";
 

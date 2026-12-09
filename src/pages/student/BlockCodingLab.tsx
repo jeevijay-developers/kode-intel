@@ -36,7 +36,8 @@ import {
   Star
 } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import kodiMascot from '@/assets/kodi-mascot-3d.png';
+import kodiMascotAsset from "@/assets/kodi-robot.png.asset.json";
+const kodiMascot = kodiMascotAsset.url;
 import { cn } from '@/lib/utils';
 
 const CLASS_LEVELS = [

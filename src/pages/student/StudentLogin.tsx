@@ -29,7 +29,8 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import brainLogo from "@/assets/brain-logo.png";
-import mascotKodi from "@/assets/mascot-kodi.png";
+import mascotKodiAsset from "@/assets/kodi-robot.png.asset.json";
+const mascotKodi = mascotKodiAsset.url;
 
 type LoginMode = "individual" | "school" | "institution" | null;
 

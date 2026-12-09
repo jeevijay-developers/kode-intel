@@ -1,6 +1,7 @@
 import { Star, Flame, Zap, ChevronRight, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import kodiMascot from "@/assets/kodi-mascot-3d.png";
+import kodiMascotAsset from "@/assets/kodi-robot.png.asset.json";
+const kodiMascot = kodiMascotAsset.url;
 
 interface MobileWelcomeCardProps {
   studentName: string;

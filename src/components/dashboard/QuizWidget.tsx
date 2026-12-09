@@ -19,7 +19,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import quizBrainMascot from "@/assets/quiz-brain-mascot.png";
+import quizBrainMascotAsset from "@/assets/kodi-robot.png.asset.json";
+const quizBrainMascot = quizBrainMascotAsset.url;
 import { Confetti } from "@/components/ui/confetti";
 
 interface QuizQuestion {

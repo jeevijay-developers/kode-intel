@@ -56,7 +56,8 @@ import {
 
 // AI-generated images
 import heroAiLearning from "@/assets/hero-ai-learning.png";
-import kodiMascot3d from "@/assets/kodi-mascot-3d.png";
+import kodiMascot3dAsset from "@/assets/kodi-robot.png.asset.json";
+const kodiMascot3d = kodiMascot3dAsset.url;
 import schoolTechPartnership from "@/assets/school-tech-partnership.png";
 import aiNetworkAbstract from "@/assets/ai-network-abstract.png";
 import hybridCompiler from "@/assets/hybrid-compiler.png";

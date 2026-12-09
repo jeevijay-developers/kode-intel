@@ -15,7 +15,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import brainLogo from "@/assets/brain-logo.png";
-import mascotKodi from "@/assets/mascot-kodi.png";
+import mascotKodiAsset from "@/assets/kodi-robot.png.asset.json";
+const mascotKodi = mascotKodiAsset.url;
 
 const quickLinks = [
   { label: "Home", href: "/" },
