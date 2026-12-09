@@ -103,7 +103,8 @@ Deno.serve(async (req) => {
         const { data: s } = await q.maybeSingle();
         if (!s) {
           return body.mode === "mobile"
-            ? fail("You're not registered yet. Let's complete your signup!", 404, "NOT_REGISTERED")
+            // This is an expected onboarding outcome, not a missing function or crash.
+            ? json({ error: "You're not registered yet. Let's complete your signup!", code: "NOT_REGISTERED" })
             : fail(badCreds, 401, "INVALID_CREDENTIALS");
         }
         const { data: ok } = await admin.rpc("verify_student_password", { _student_id: s.id, _password: body.password });

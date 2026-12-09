@@ -1,9 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-
-export interface AccountAuthError {
-  message: string;
-  code?: string;
-}
+import { getAccountAuthError, type AccountAuthError } from "./accountAuthResult";
+export type { AccountAuthError } from "./accountAuthResult";
 
 /** Calls the account-auth backend function and returns its JSON or a readable error. */
 export async function callAccountAuth<T = Record<string, unknown>>(
@@ -25,5 +22,7 @@ export async function callAccountAuth<T = Record<string, unknown>>(
     }
     return { data: null, error: { message, code } };
   }
+  const accountError = getAccountAuthError(data);
+  if (accountError) return { data: null, error: accountError };
   return { data: data as T, error: null };
 }
